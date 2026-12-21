@@ -1,0 +1,853 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "VortexERP API",
+        "description": "API REST empresarial para VortexERP: Inventario con lotes/vencimientos (FEFO), Compras, Ventas/POS, Kardex, Clientes, Proveedores y Control de Acceso con Laravel Sanctum.",
+        "contact": {
+            "name": "VortexERP Team",
+            "email": "soporte@vortexerp.com"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/api/v1",
+            "description": "VortexERP API v1"
+        }
+    ],
+    "paths": {
+        "/auth/login": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Iniciar sesión y obtener token Sanctum",
+                "operationId": "985cd5203e2d0a820e113f2f4fdb2847",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "admin@vortexerp.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "password123"
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "password"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Autenticación exitosa"
+                    },
+                    "422": {
+                        "description": "Credenciales inválidas"
+                    }
+                }
+            }
+        },
+        "/auth/register": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Registrar un nuevo usuario",
+                "operationId": "8f20688904ee49d0d8739eeb08faf0b1",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Nuevo Usuario"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "usuario@vortexerp.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "password123"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "password123"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "password",
+                                    "password_confirmation"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Usuario registrado"
+                    },
+                    "422": {
+                        "description": "Error de validación"
+                    }
+                }
+            }
+        },
+        "/auth/me": {
+            "get": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Obtener perfil del usuario autenticado",
+                "operationId": "e339e0e74860c0647fd1d41bbbbc13b2",
+                "responses": {
+                    "200": {
+                        "description": "Perfil del usuario"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/auth/logout": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Cerrar sesión y revocar token actual",
+                "operationId": "a05022a34eef599e04fb0a5254375b84",
+                "responses": {
+                    "200": {
+                        "description": "Sesión cerrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/categories": {
+            "get": {
+                "tags": [
+                    "Catálogo"
+                ],
+                "summary": "Listar categorías de productos",
+                "operationId": "2eb9088f8a869db09d83eaa9c605312f",
+                "responses": {
+                    "200": {
+                        "description": "Lista de categorías"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Catálogo"
+                ],
+                "summary": "Crear una categoría",
+                "operationId": "7bdbe2d756cdbeeb0e8332a71bfde4a0",
+                "responses": {
+                    "201": {
+                        "description": "Categoría creada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/customers": {
+            "get": {
+                "tags": [
+                    "Clientes"
+                ],
+                "summary": "Listar clientes",
+                "operationId": "2a2e8777a73f84307e0af1db6bbd9b03",
+                "responses": {
+                    "200": {
+                        "description": "Lista de clientes"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Clientes"
+                ],
+                "summary": "Crear cliente",
+                "operationId": "047828a976c6178185a7716d2bad1117",
+                "responses": {
+                    "201": {
+                        "description": "Cliente creado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/dashboard": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Obtener KPIs, alertas de stock/vencimiento y actividad reciente",
+                "operationId": "07d2d0f81b9051bfc2a937097221e0ce",
+                "responses": {
+                    "200": {
+                        "description": "Resumen del ERP"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/payments": {
+            "get": {
+                "tags": [
+                    "Tesorería"
+                ],
+                "summary": "Listar cobros a clientes y pagos a proveedores (Tesorería)",
+                "operationId": "d42af22098bc46725c8075794e61e560",
+                "responses": {
+                    "200": {
+                        "description": "Lista de movimientos financieros"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Tesorería"
+                ],
+                "summary": "Registrar cobro o pago en tesorería",
+                "operationId": "480d4be6e6698ff0c959c6b44c4bacbc",
+                "responses": {
+                    "201": {
+                        "description": "Movimiento registrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/payments/{payment}/mark-paid": {
+            "patch": {
+                "tags": [
+                    "Tesorería"
+                ],
+                "summary": "Marcar documento pendiente como pagado/cobrado",
+                "operationId": "de524f62ba8cec320d99ea94f7002b30",
+                "responses": {
+                    "200": {
+                        "description": "Pago confirmado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/products": {
+            "get": {
+                "tags": [
+                    "Catálogo"
+                ],
+                "summary": "Listar productos con stock total y lotes",
+                "operationId": "c821c7f9e41e08594ad4eae5a99e812e",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "category_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Listado de productos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Catálogo"
+                ],
+                "summary": "Crear nuevo producto",
+                "operationId": "a59d7d76c37cb085c473698dba983938",
+                "responses": {
+                    "201": {
+                        "description": "Producto creado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/products/{product}": {
+            "get": {
+                "tags": [
+                    "Catálogo"
+                ],
+                "summary": "Obtener detalle de producto y sus lotes",
+                "operationId": "8cacdd61a07ddbbac50707e7a6b41036",
+                "responses": {
+                    "200": {
+                        "description": "Detalle de producto"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Catálogo"
+                ],
+                "summary": "Actualizar producto",
+                "operationId": "5246c892eeb357f0062990ef2445f859",
+                "responses": {
+                    "200": {
+                        "description": "Producto actualizado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Catálogo"
+                ],
+                "summary": "Eliminar o desactivar producto",
+                "operationId": "6e75da057de15ec8736d072573cefc6f",
+                "responses": {
+                    "200": {
+                        "description": "Producto eliminado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/purchase-orders": {
+            "get": {
+                "tags": [
+                    "Compras"
+                ],
+                "summary": "Listar órdenes de compra",
+                "operationId": "d0af9ee2243bdc81323a6295f4e01ee8",
+                "responses": {
+                    "200": {
+                        "description": "Lista de órdenes de compra"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Compras"
+                ],
+                "summary": "Crear orden de compra",
+                "operationId": "6dc44c32b3476c7c23358234f0bd0a78",
+                "responses": {
+                    "201": {
+                        "description": "Orden de compra creada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/purchase-orders/{purchaseOrder}/receive": {
+            "post": {
+                "tags": [
+                    "Compras"
+                ],
+                "summary": "Recibir mercadería de orden de compra e ingresar lotes al inventario",
+                "operationId": "0989453cce2d17b84a842dde63c184b6",
+                "responses": {
+                    "200": {
+                        "description": "Orden recibida e inventario actualizado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/reports/inventory-valuation": {
+            "get": {
+                "tags": [
+                    "Reportes"
+                ],
+                "summary": "Obtener valorización de inventario por bodega y producto",
+                "operationId": "b75b9ed44a2551fc5e948742ebb4cc6b",
+                "responses": {
+                    "200": {
+                        "description": "Reporte de valorización"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/sales-orders": {
+            "get": {
+                "tags": [
+                    "Ventas"
+                ],
+                "summary": "Listar ventas / facturas emitidas",
+                "operationId": "4c7c2bd6c8452887346a6bed06eeb224",
+                "responses": {
+                    "200": {
+                        "description": "Lista de ventas"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Ventas"
+                ],
+                "summary": "Registrar nueva venta con descuento automático de stock (FEFO) y Kardex",
+                "operationId": "9aa4f30d695cf89251ccaf2086c9cb5a",
+                "responses": {
+                    "201": {
+                        "description": "Venta completada"
+                    },
+                    "422": {
+                        "description": "Stock insuficiente o datos inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/shipments": {
+            "get": {
+                "tags": [
+                    "Logística"
+                ],
+                "summary": "Listar guías de despacho y envíos logísticos",
+                "operationId": "7254202c165c3d46c6019188cc499d4b",
+                "responses": {
+                    "200": {
+                        "description": "Lista de guías de despacho"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Logística"
+                ],
+                "summary": "Crear guía de despacho para una orden de venta",
+                "operationId": "001c55d38fb7a81cd3183c1b78cfd7b9",
+                "responses": {
+                    "201": {
+                        "description": "Guía de despacho creada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/shipments/{shipment}/status": {
+            "patch": {
+                "tags": [
+                    "Logística"
+                ],
+                "summary": "Actualizar estado de envío (preparing, in_transit, delivered)",
+                "operationId": "8d975daa885c6ec242d560287a8456e5",
+                "responses": {
+                    "200": {
+                        "description": "Estado actualizado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/stock-movements": {
+            "get": {
+                "tags": [
+                    "Inventario"
+                ],
+                "summary": "Consultar Kardex de movimientos de inventario",
+                "operationId": "44605318c2a879902a1613c217328951",
+                "responses": {
+                    "200": {
+                        "description": "Historial de movimientos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/stock-movements/adjust": {
+            "post": {
+                "tags": [
+                    "Inventario"
+                ],
+                "summary": "Registrar ajuste manual de inventario (entrada o salida)",
+                "operationId": "b7ac90eca2b1f2554304c616b7f25d71",
+                "responses": {
+                    "201": {
+                        "description": "Ajuste registrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/suppliers": {
+            "get": {
+                "tags": [
+                    "Proveedores"
+                ],
+                "summary": "Listar proveedores",
+                "operationId": "b485e6812f28122352be5f529cbe9f93",
+                "responses": {
+                    "200": {
+                        "description": "Lista de proveedores"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Proveedores"
+                ],
+                "summary": "Crear proveedor",
+                "operationId": "92ce1310fb88c4bab8e87079b925df90",
+                "responses": {
+                    "201": {
+                        "description": "Proveedor creado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/users": {
+            "get": {
+                "tags": [
+                    "Usuarios"
+                ],
+                "summary": "Listar usuarios del sistema",
+                "operationId": "47249454f1cdb4ad92ff4dd2abad233f",
+                "responses": {
+                    "200": {
+                        "description": "Lista de usuarios"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/vehicles": {
+            "get": {
+                "tags": [
+                    "Flota"
+                ],
+                "summary": "Listar flota de vehículos logísticos",
+                "operationId": "e6e93662341185561b564e4380f2e300",
+                "responses": {
+                    "200": {
+                        "description": "Lista de vehículos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Flota"
+                ],
+                "summary": "Registrar vehículo en la flota",
+                "operationId": "dc52fe989ad8732ce06f6a502154d8ce",
+                "responses": {
+                    "201": {
+                        "description": "Vehículo creado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/vehicles/{vehicle}/status": {
+            "patch": {
+                "tags": [
+                    "Flota"
+                ],
+                "summary": "Actualizar estado operativo del vehículo",
+                "operationId": "a09beef2b8f8d8a5399282bf63074db8",
+                "responses": {
+                    "200": {
+                        "description": "Estado actualizado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/warehouses": {
+            "get": {
+                "tags": [
+                    "Inventario"
+                ],
+                "summary": "Listar bodegas / sucursales",
+                "operationId": "c02e2817482820ff60980bbc552b71af",
+                "responses": {
+                    "200": {
+                        "description": "Lista de bodegas"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/warehouse-transfers": {
+            "get": {
+                "tags": [
+                    "Bodegas"
+                ],
+                "summary": "Listar transferencias entre bodegas",
+                "operationId": "3f2b94479fe4852943680c07225da6a4",
+                "responses": {
+                    "200": {
+                        "description": "Lista de transferencias"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Bodegas"
+                ],
+                "summary": "Transferir stock entre bodegas con registro en Kardex",
+                "operationId": "3470de362cfc78b631c04693e2992941",
+                "responses": {
+                    "201": {
+                        "description": "Transferencia completada"
+                    },
+                    "422": {
+                        "description": "Stock insuficiente o bodegas iguales"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "sanctum": {
+                "type": "http",
+                "description": "Ingresa el token obtenido en /auth/login (sin el prefijo Bearer)",
+                "scheme": "bearer",
+                "bearerFormat": "Sanctum Token"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Autenticación",
+            "description": "Autenticación"
+        },
+        {
+            "name": "Catálogo",
+            "description": "Catálogo"
+        },
+        {
+            "name": "Clientes",
+            "description": "Clientes"
+        },
+        {
+            "name": "Dashboard",
+            "description": "Dashboard"
+        },
+        {
+            "name": "Tesorería",
+            "description": "Tesorería"
+        },
+        {
+            "name": "Compras",
+            "description": "Compras"
+        },
+        {
+            "name": "Reportes",
+            "description": "Reportes"
+        },
+        {
+            "name": "Ventas",
+            "description": "Ventas"
+        },
+        {
+            "name": "Logística",
+            "description": "Logística"
+        },
+        {
+            "name": "Inventario",
+            "description": "Inventario"
+        },
+        {
+            "name": "Proveedores",
+            "description": "Proveedores"
+        },
+        {
+            "name": "Usuarios",
+            "description": "Usuarios"
+        },
+        {
+            "name": "Flota",
+            "description": "Flota"
+        },
+        {
+            "name": "Bodegas",
+            "description": "Bodegas"
+        }
+    ]
+}
