@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  .dark body {
+    background-color: #09090b;
+    color: #f4f4f5;
+  }
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-pop {
+  animation: modalPop 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-bar-grow {
+  transform-origin: bottom;
+  animation: barGrow 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* dark mode surface coherence across all tables, inputs and cards */
+.dark .bg-white {
+  background-color: #18181b;
+}
+.dark .bg-zinc-50,
+.dark .bg-zinc-50\/70,
+.dark .bg-zinc-50\/50 {
+  background-color: #09090b;
+}
+.dark .border-zinc-200,
+.dark .border-zinc-200\/90,
+.dark .border-zinc-300 {
+  border-color: #27272a;
+}
+.dark .border-zinc-100,
+.dark .divide-zinc-100 > :not(:last-child),
+.dark .divide-zinc-200 > :not(:last-child) {
+  border-color: #27272a;
+}
+.dark .text-zinc-950,
+.dark .text-zinc-900,
+.dark .text-zinc-800 {
+  color: #f4f4f5;
+}
+.dark .text-zinc-700,
+.dark .text-zinc-600 {
+  color: #a1a1aa;
+}
+.dark .hover\:bg-zinc-50\/70:hover,
+.dark .hover\:bg-zinc-50:hover {
+  background-color: #27272a;
+}
+.dark input,
+.dark select {
+  background-color: #09090b;
+  color: #f4f4f5;
+  border-color: #3f3f46;
+}
+.dark .bg-zinc-900 {
+  background-color: #f4f4f5;
+  color: #09090b;
+}
+.dark .bg-zinc-900:hover,
+.dark .hover\:bg-zinc-800:hover {
+  background-color: #e4e4e7;
+}
