@@ -1,38 +1,47 @@
 <p align="left">
-  <img src="assets/logo.svg" alt="vortexerp logo" width="56" height="56" />
+  <img src="assets/logo.svg" alt="VortexERP logo" width="56" height="56" />
 </p>
 
-# vortexerp
+# VortexERP
 
-erp de logistica, bodegas, inventario por lotes (fefo), compras, despachos, flota, tesoreria y kardex.
-frontend en react + typescript + vite y api rest en laravel con sanctum y swagger.
+Desarrollado por [Faundezz21](https://github.com/Faundezz21) · [Portafolio](https://cfdevelopment.cl)
 
-## estructura
+<p align="left">
+  <a href="https://vortexerp.cfdevelopment.cl"><img src="https://img.shields.io/badge/Demo_en_vivo-vortexerp.cfdevelopment.cl-E5243B?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Demo en vivo" /></a>
+</p>
 
-- `backend/` api rest en laravel 13, sanctum y l5-swagger
-- `frontend/` spa en react, typescript, vite y tailwind css
-- `docker/` configuracion de php-fpm, nginx y frontend
-- `docker-compose.yml` levantamiento completo con mysql 8
+ERP integral de logística, bodegas, inventario por lotes (FEFO), compras, despachos, flota, tesorería y kardex valorizado. Frontend en **React + TypeScript + Vite** y API REST en **Laravel 13** con Sanctum y Swagger.
 
-## requisitos
+<p align="center">
+  <img src="https://cfdevelopment.cl/assets/projects/viaterra-vortexerp.png" alt="Panel de VortexERP con módulos de logística, bodegas y kardex" width="100%" />
+</p>
 
-- docker y docker compose (opcional)
-- php 8.2+, composer, node 20+ y npm (para ejecucion local)
+## Estructura
 
-## ejecucion con docker
+- `backend/` API REST en Laravel 13, Sanctum y L5-Swagger
+- `frontend/` SPA en React, TypeScript, Vite y Tailwind CSS
+- `docker/` configuración de PHP-FPM, Nginx y frontend
+- `docker-compose.yml` levantamiento completo con MySQL 8
+
+## Requisitos
+
+- Docker y Docker Compose (opcional)
+- PHP 8.2+, Composer, Node 20+ y npm (para ejecución local)
+
+## Ejecución con Docker
 
 ```bash
 docker compose up -d --build
 ```
 
-urls:
-- frontend: http://localhost:5173
-- api health: http://localhost:8000/api/health
-- swagger: http://localhost:8000/api/documentation
+URLs:
+- Frontend: `http://localhost:5173`
+- API Health: `http://localhost:8000/api/health`
+- Swagger: `http://localhost:8000/api/documentation`
 
-## ejecucion local
+## Ejecución local
 
-backend:
+Backend:
 ```bash
 cd backend
 composer install
@@ -41,21 +50,21 @@ php artisan l5-swagger:generate
 php artisan serve --port=8000
 ```
 
-frontend:
+Frontend:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-## cuentas demo
+## Cuentas demo
 
-todas usan la clave `password123`:
-- admin: `admin@vortexerp.com`
-- gerente: `manager@vortexerp.com`
-- operador: `cajero@vortexerp.com`
+Todas usan la clave `password123`:
+- Admin: `admin@vortexerp.com`
+- Gerente: `manager@vortexerp.com`
+- Operador: `cajero@vortexerp.com`
 
-## pruebas
+## Pruebas
 
 ```bash
 cd backend
