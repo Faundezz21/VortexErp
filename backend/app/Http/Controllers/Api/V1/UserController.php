@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -41,8 +42,11 @@ class UserController extends Controller
         ]);
 
         $data['password'] = Hash::make($data['password']);
+        $created = User::create($data);
 
-        return response()->json(['data' => User::create($data)], 201);
+        AuditService::log('create', 'User', $created->id, "Usuario creado: {$created->email} ({$created->role})", $request);
+
+        return response()->json(['data' => $created], 201);
     }
 
     public function update(Request $request, User $user): JsonResponse
@@ -59,6 +63,8 @@ class UserController extends Controller
         ]);
 
         $user->update($data);
+
+        AuditService::log('update', 'User', $user->id, "Usuario actualizado: {$user->email}", $request);
 
         return response()->json(['data' => $user]);
     }

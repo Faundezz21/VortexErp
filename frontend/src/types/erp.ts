@@ -283,3 +283,27 @@ export interface PaymentsResponse {
     pending_count: number;
   };
 }
+
+export interface PaginationMeta {
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: PaginationMeta;
+}
+
+export interface AuditLog {
+  id: number;
+  user_id: number | null;
+  action: string;
+  entity_type: string;
+  entity_id: number | null;
+  description: string;
+  ip_address: string | null;
+  created_at: string;
+  user?: { id: number; name: string; role: string } | null;
+}

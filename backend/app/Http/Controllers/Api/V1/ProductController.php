@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
@@ -36,6 +37,25 @@ class ProductController extends Controller
 
         if ($categoryId = $request->integer('category_id')) {
             $query->where('category_id', $categoryId);
+        }
+
+        if ($request->has('page') || $request->has('per_page')) {
+            $perPage = min(100, max(5, $request->integer('per_page', 15)));
+            $paginator = $query->orderBy('name')->paginate($perPage);
+            $items = collect($paginator->items())->map(function (Product $product) {
+                $product->total_stock = (int) ($product->total_stock ?? 0);
+                return $product;
+            });
+
+            return response()->json([
+                'data' => $items,
+                'meta' => [
+                    'current_page' => $paginator->currentPage(),
+                    'last_page' => $paginator->lastPage(),
+                    'per_page' => $paginator->perPage(),
+                    'total' => $paginator->total(),
+                ],
+            ]);
         }
 
         $products = $query->orderBy('name')->get()->map(function (Product $product) {
@@ -74,6 +94,8 @@ class ProductController extends Controller
         $product = Product::create($data);
         $product->load('category:id,name');
         $product->total_stock = 0;
+
+        AuditService::log('create', 'Product', $product->id, "Producto creado: {$product->sku} - {$product->name}", $request);
 
         return response()->json(['data' => $product], 201);
     }
@@ -122,6 +144,8 @@ class ProductController extends Controller
         $product->load('category:id,name');
         $product->total_stock = (int) $product->batches()->sum('quantity');
 
+        AuditService::log('update', 'Product', $product->id, "Producto actualizado: {$product->sku}", $request);
+
         return response()->json(['data' => $product]);
     }
 
@@ -132,15 +156,17 @@ class ProductController extends Controller
         tags: ['Catálogo'],
         responses: [new OA\Response(response: 200, description: 'Producto eliminado')]
     )]
-    public function destroy(Product $product): JsonResponse
+    public function destroy(Request $request, Product $product): JsonResponse
     {
         if ($product->stockMovements()->exists()) {
             $product->update(['is_active' => false]);
+            AuditService::log('deactivate', 'Product', $product->id, "Producto desactivado: {$product->sku}", $request);
             return response()->json([
                 'message' => 'El producto tiene historial en Kardex; fue desactivado.',
             ]);
         }
 
+        AuditService::log('delete', 'Product', $product->id, "Producto eliminado: {$product->sku}", $request);
         $product->delete();
 
         return response()->json(['message' => 'Producto eliminado.']);

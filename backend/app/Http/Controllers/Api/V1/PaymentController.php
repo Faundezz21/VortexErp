@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
@@ -23,6 +24,14 @@ class PaymentController extends Controller
 
         if ($type = $request->string('type')->toString()) {
             $query->where('type', $type);
+        }
+
+        if ($dateFrom = $request->string('date_from')->toString()) {
+            $query->whereDate('created_at', '>=', $dateFrom);
+        }
+
+        if ($dateTo = $request->string('date_to')->toString()) {
+            $query->whereDate('created_at', '<=', $dateTo);
         }
 
         $payments = $query->latest()->get();
@@ -77,6 +86,8 @@ class PaymentController extends Controller
             'notes' => $data['notes'] ?? null,
         ]);
 
+        AuditService::log('create', 'Payment', $payment->id, "Movimiento tesorería: {$payment->payment_number} ($ {$payment->amount})", $request);
+
         return response()->json(['data' => $payment->load('user:id,name')], 201);
     }
 
@@ -87,12 +98,14 @@ class PaymentController extends Controller
         tags: ['Tesorería'],
         responses: [new OA\Response(response: 200, description: 'Pago confirmado')]
     )]
-    public function markPaid(Payment $payment): JsonResponse
+    public function markPaid(Request $request, Payment $payment): JsonResponse
     {
         $payment->update([
             'status' => 'paid',
             'paid_at' => now(),
         ]);
+
+        AuditService::log('paid', 'Payment', $payment->id, "Liquidado: {$payment->payment_number}", $request);
 
         return response()->json(['data' => $payment->fresh('user:id,name')]);
     }

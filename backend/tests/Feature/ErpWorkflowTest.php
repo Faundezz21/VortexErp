@@ -166,5 +166,54 @@ class ErpWorkflowTest extends TestCase
         $this->patchJson('/api/v1/payments/' . $payRes->json('data.id') . '/mark-paid', [], $headers)
             ->assertOk()
             ->assertJsonPath('data.status', 'paid');
+
+        // 8. Verify Audit Logs & Pagination
+        $this->getJson('/api/v1/audit-logs?per_page=10', $headers)
+            ->assertOk()
+            ->assertJsonStructure(['data', 'meta' => ['current_page', 'last_page', 'total']]);
+
+        $this->getJson('/api/v1/products?per_page=5', $headers)
+            ->assertOk()
+            ->assertJsonStructure(['data', 'meta']);
+    }
+
+    public function test_rbac_restricts_cashier_and_viewer_actions(): void
+    {
+        $category = Category::create(['name' => 'Cat RBAC', 'slug' => 'cat-rbac']);
+
+        $cashier = User::create([
+            'name' => 'Cajero Test',
+            'email' => 'cashier@test.com',
+            'password' => Hash::make('password123'),
+            'role' => 'cashier',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/v1/products', [
+                'category_id' => $category->id,
+                'sku' => 'FORBIDDEN-1',
+                'name' => 'No permitido',
+                'unit' => 'unit',
+                'cost_price' => 1,
+                'sale_price' => 2,
+            ])
+            ->assertStatus(403);
+
+        $this->actingAs($cashier, 'sanctum')
+            ->getJson('/api/v1/audit-logs')
+            ->assertStatus(403);
+
+        $viewer = User::create([
+            'name' => 'Viewer Test',
+            'email' => 'viewer@test.com',
+            'password' => Hash::make('password123'),
+            'role' => 'viewer',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($viewer, 'sanctum')
+            ->postJson('/api/v1/customers', ['name' => 'No permitido'])
+            ->assertStatus(403);
     }
 }

@@ -22,7 +22,7 @@ export default function TreasuryPage() {
   });
 
   const loadData = async () => {
-    setRes(await erpService.getPayments(filterType));
+    setRes(await erpService.getPayments({ type: filterType || undefined }));
   };
 
   useEffect(() => {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\InventoryBatch;
 use App\Models\WarehouseTransfer;
+use App\Services\AuditService;
 use App\Services\InventoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -97,6 +98,8 @@ class WarehouseTransferController extends Controller
 
             return $record->load(['fromWarehouse:id,code,name', 'toWarehouse:id,code,name', 'product:id,sku,name', 'user:id,name']);
         });
+
+        AuditService::log('transfer', 'WarehouseTransfer', $transfer->id, "Traslado {$transfer->transfer_number} ({$transfer->quantity} uds)", $request);
 
         return response()->json(['data' => $transfer], 201);
     }

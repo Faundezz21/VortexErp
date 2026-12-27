@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Shipment;
+use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
@@ -53,6 +54,8 @@ class ShipmentController extends Controller
         $shipment = Shipment::create($data);
         $shipment->load(['salesOrder:id,invoice_number,customer_id,total', 'salesOrder.customer:id,name', 'warehouse:id,code,name']);
 
+        AuditService::log('create', 'Shipment', $shipment->id, "Guía emitida: {$shipment->tracking_number}", $request);
+
         return response()->json(['data' => $shipment], 201);
     }
 
@@ -79,6 +82,8 @@ class ShipmentController extends Controller
         }
 
         $shipment->update($updates);
+
+        AuditService::log('status', 'Shipment', $shipment->id, "Guía {$shipment->tracking_number} -> {$data['status']}", $request);
 
         return response()->json([
             'data' => $shipment->fresh(['salesOrder:id,invoice_number,customer_id,total', 'salesOrder.customer:id,name', 'warehouse:id,code,name']),

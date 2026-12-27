@@ -1,26 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { erpService } from '../services/erpService';
 import Modal from '../components/ui/Modal';
 import PageToolbar from '../components/ui/PageToolbar';
 import type { Customer, Supplier } from '../types/erp';
+
+const emptyForm = {
+  name: '',
+  tax_id: '',
+  contact_name: '',
+  email: '',
+  phone: '',
+  address: '',
+  credit_limit: '0',
+  payment_terms_days: '30',
+};
 
 export default function PartnersPage() {
   const [tab, setTab] = useState<'customers' | 'suppliers'>('customers');
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [showModal, setShowModal] = useState(false);
-
-  const [form, setForm] = useState({
-    name: '',
-    tax_id: '',
-    contact_name: '',
-    email: '',
-    phone: '',
-    address: '',
-    credit_limit: '0',
-    payment_terms_days: '30',
-  });
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState(emptyForm);
 
   const loadData = async () => {
     const [custs, sups] = await Promise.all([
@@ -35,19 +37,59 @@ export default function PartnersPage() {
     loadData();
   }, []);
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const openCreate = () => {
+    setEditingId(null);
+    setForm(emptyForm);
+    setShowModal(true);
+  };
+
+  const openEditCustomer = (c: Customer) => {
+    setEditingId(c.id);
+    setForm({
+      ...emptyForm,
+      name: c.name,
+      tax_id: c.tax_id || '',
+      email: c.email || '',
+      phone: c.phone || '',
+      address: c.address || '',
+      credit_limit: String(c.credit_limit),
+    });
+    setShowModal(true);
+  };
+
+  const openEditSupplier = (s: Supplier) => {
+    setEditingId(s.id);
+    setForm({
+      ...emptyForm,
+      name: s.name,
+      tax_id: s.tax_id || '',
+      contact_name: s.contact_name || '',
+      email: s.email || '',
+      phone: s.phone || '',
+      address: s.address || '',
+      payment_terms_days: String(s.payment_terms_days),
+    });
+    setShowModal(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (tab === 'customers') {
-      await erpService.createCustomer({
+      const payload = {
         name: form.name,
         tax_id: form.tax_id || null,
         email: form.email || null,
         phone: form.phone || null,
         address: form.address || null,
         credit_limit: Number(form.credit_limit),
-      });
+      };
+      if (editingId) {
+        await erpService.updateCustomer(editingId, payload);
+      } else {
+        await erpService.createCustomer(payload);
+      }
     } else {
-      await erpService.createSupplier({
+      const payload = {
         name: form.name,
         tax_id: form.tax_id || null,
         contact_name: form.contact_name || null,
@@ -55,19 +97,24 @@ export default function PartnersPage() {
         phone: form.phone || null,
         address: form.address || null,
         payment_terms_days: Number(form.payment_terms_days),
-      });
+      };
+      if (editingId) {
+        await erpService.updateSupplier(editingId, payload);
+      } else {
+        await erpService.createSupplier(payload);
+      }
     }
     setShowModal(false);
-    setForm({
-      name: '',
-      tax_id: '',
-      contact_name: '',
-      email: '',
-      phone: '',
-      address: '',
-      credit_limit: '0',
-      payment_terms_days: '30',
-    });
+    loadData();
+  };
+
+  const handleDelete = async (id: number, name: string) => {
+    if (!window.confirm(`¿Eliminar o desactivar "${name}"?`)) return;
+    if (tab === 'customers') {
+      await erpService.deleteCustomer(id);
+    } else {
+      await erpService.deleteSupplier(id);
+    }
     loadData();
   };
 
@@ -100,7 +147,7 @@ export default function PartnersPage() {
         }
         right={
           <button
-            onClick={() => setShowModal(true)}
+            onClick={openCreate}
             className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -119,6 +166,7 @@ export default function PartnersPage() {
                   <th className="px-4 py-2.5">RUT / NIT</th>
                   <th className="px-4 py-2.5">Contacto</th>
                   <th className="px-4 py-2.5 text-right">Límite Crédito</th>
+                  <th className="px-4 py-2.5 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -132,6 +180,22 @@ export default function PartnersPage() {
                     <td className="px-4 py-2.5 text-right font-medium tabular-nums text-zinc-900">
                       ${Number(c.credit_limit).toFixed(2)}
                     </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={() => openEditCustomer(c)}
+                          className="rounded border border-zinc-200 bg-white p-1 text-zinc-600 hover:bg-zinc-50"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(c.id, c.name)}
+                          className="rounded border border-zinc-200 bg-white p-1 text-zinc-500 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -144,6 +208,7 @@ export default function PartnersPage() {
                   <th className="px-4 py-2.5">RUT / NIT</th>
                   <th className="px-4 py-2.5">Ejecutivo</th>
                   <th className="px-4 py-2.5 text-right">Plazo Pago</th>
+                  <th className="px-4 py-2.5 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -157,6 +222,22 @@ export default function PartnersPage() {
                     <td className="px-4 py-2.5 text-right font-medium tabular-nums text-zinc-900">
                       {s.payment_terms_days} días
                     </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={() => openEditSupplier(s)}
+                          className="rounded border border-zinc-200 bg-white p-1 text-zinc-600 hover:bg-zinc-50"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(s.id, s.name)}
+                          className="rounded border border-zinc-200 bg-white p-1 text-zinc-500 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -168,9 +249,9 @@ export default function PartnersPage() {
       <Modal
         open={showModal}
         onClose={() => setShowModal(false)}
-        title={`Nuevo ${tab === 'customers' ? 'Cliente' : 'Proveedor'}`}
+        title={`${editingId ? 'Editar' : 'Nuevo'} ${tab === 'customers' ? 'Cliente' : 'Proveedor'}`}
       >
-        <form onSubmit={handleCreate} className="space-y-3 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-3 text-xs">
           <div>
             <label className="mb-1 block font-medium text-zinc-700">Razón Social</label>
             <input
@@ -245,7 +326,7 @@ export default function PartnersPage() {
               type="submit"
               className="rounded-md bg-zinc-900 px-3.5 py-1.5 font-medium text-white hover:bg-zinc-800"
             >
-              Guardar
+              {editingId ? 'Actualizar' : 'Guardar'}
             </button>
           </div>
         </form>

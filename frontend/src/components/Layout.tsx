@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
+  AlertTriangle,
   BarChart3,
+  Bell,
   Box,
   Building2,
+  CalendarClock,
   CarFront,
   ExternalLink,
   FileCode2,
@@ -16,6 +19,7 @@ import {
   PackageCheck,
   Plus,
   Search,
+  ShieldAlert,
   ShoppingCart,
   Sun,
   Truck,
@@ -26,6 +30,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { erpService } from '../services/erpService';
+import type { DashboardData, Product } from '../types/erp';
 import VortexLogo from './VortexLogo';
 
 const navGroups = [
@@ -54,6 +60,7 @@ const navGroups = [
       { to: '/treasury', label: 'Tesorería & Pagos', icon: Wallet },
       { to: '/partners', label: 'Clientes & Proveedores', icon: Building2 },
       { to: '/reports', label: 'Reportes', icon: BarChart3 },
+      { to: '/audit-logs', label: 'Auditoría', icon: ShieldAlert },
       { to: '/users', label: 'Usuarios', icon: Users },
     ],
   },
@@ -72,6 +79,7 @@ const routeTitles: Record<string, string> = {
   '/treasury': 'Tesorería, Cobros y Pagos',
   '/partners': 'Clientes y Proveedores',
   '/reports': 'Reportes y Valorización',
+  '/audit-logs': 'Bitácora de Auditoría',
   '/users': 'Usuarios y Permisos',
 };
 
@@ -79,21 +87,59 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [quickSearch, setQuickSearch] = useState('');
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState('');
+  const [cmdProducts, setCmdProducts] = useState<Product[]>([]);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [alertsData, setAlertsData] = useState<DashboardData | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
-
-  const handleQuickSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (quickSearch.trim()) {
-      navigate(`/products?q=${encodeURIComponent(quickSearch.trim())}`);
-      setQuickSearch('');
-    }
-  };
 
   const apiDocsUrl =
     (import.meta.env.VITE_API_DOCS_URL as string | undefined) ||
     'http://127.0.0.1:8000/api/documentation';
+
+  useEffect(() => {
+    erpService
+      .getDashboard()
+      .then(setAlertsData)
+      .catch(() => {});
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setCmdOpen(false);
+        setAlertsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!cmdOpen) return;
+    erpService
+      .getProducts(cmdQuery)
+      .then((res) => setCmdProducts(res.slice(0, 6)))
+      .catch(() => {});
+  }, [cmdOpen, cmdQuery]);
+
+  const alertCount =
+    (alertsData?.kpis.low_stock_count || 0) +
+    (alertsData?.kpis.expiring_batches_count || 0);
+
+  const handleQuickSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (cmdQuery.trim()) {
+      navigate(`/products?q=${encodeURIComponent(cmdQuery.trim())}`);
+      setCmdOpen(false);
+      setCmdQuery('');
+    }
+  };
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col border-r border-zinc-200 bg-zinc-50 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
@@ -160,7 +206,9 @@ export default function Layout() {
 
       <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
         <div className="mb-2 px-1">
-          <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">{user?.name}</p>
+          <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+            {user?.name}
+          </p>
           <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
             {user?.email} · <span className="uppercase">{user?.role}</span>
           </p>
@@ -206,22 +254,88 @@ export default function Layout() {
             <h2 className="hidden text-sm font-semibold text-zinc-900 dark:text-zinc-100 sm:block">
               {routeTitles[location.pathname] || 'VortexERP'}
             </h2>
-            <form onSubmit={handleQuickSearch} className="relative hidden max-w-xs flex-1 md:block">
-              <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-400" />
-              <input
-                type="text"
-                value={quickSearch}
-                onChange={(e) => setQuickSearch(e.target.value)}
-                placeholder="Buscar SKU, producto o lote..."
-                className="w-full rounded-md border border-zinc-200 bg-zinc-50/70 py-1 pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:bg-white focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
-              />
-            </form>
+            <button
+              type="button"
+              onClick={() => setCmdOpen(true)}
+              className="hidden max-w-xs flex-1 items-center justify-between rounded-md border border-zinc-200 bg-zinc-50/70 px-2.5 py-1 text-xs text-zinc-400 transition hover:border-zinc-300 hover:bg-white dark:border-zinc-800 dark:bg-zinc-900 md:flex"
+            >
+              <span className="flex items-center gap-2">
+                <Search className="h-3.5 w-3.5" />
+                Buscar SKU, producto o módulo...
+              </span>
+              <kbd className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800">
+                Ctrl K
+              </kbd>
+            </button>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="hidden text-xs text-zinc-400 dark:text-zinc-500 sm:inline">
-              CD-01 · Central
-            </span>
+          <div className="relative flex items-center gap-2">
+            {/* Alerts Bell */}
+            <button
+              type="button"
+              onClick={() => setAlertsOpen((o) => !o)}
+              title="Alertas de inventario"
+              className="relative rounded-md border border-zinc-200 bg-white p-1.5 text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <Bell className="h-3.5 w-3.5" />
+              {alertCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">
+                  {alertCount}
+                </span>
+              )}
+            </button>
+
+            {alertsOpen && (
+              <div className="animate-modal-pop absolute right-0 top-10 z-50 w-80 rounded-lg border border-zinc-200 bg-white p-3 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="mb-2 flex items-center justify-between border-b border-zinc-100 pb-2 text-xs font-semibold dark:border-zinc-800">
+                  <span>Alertas Operativas ({alertCount})</span>
+                  <button
+                    onClick={() => setAlertsOpen(false)}
+                    className="text-zinc-400 hover:text-zinc-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="max-h-64 space-y-2 overflow-y-auto text-xs">
+                  {(alertsData?.low_stock_products || []).map((p) => (
+                    <Link
+                      key={`low-${p.id}`}
+                      to="/products"
+                      onClick={() => setAlertsOpen(false)}
+                      className="flex items-center justify-between rounded p-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                    >
+                      <span className="flex items-center gap-1.5 truncate text-zinc-800 dark:text-zinc-200">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                        {p.name}
+                      </span>
+                      <span className="font-mono text-[11px] text-rose-600">
+                        {p.total_stock}/{p.min_stock}
+                      </span>
+                    </Link>
+                  ))}
+                  {(alertsData?.expiring_batches || []).map((b) => (
+                    <Link
+                      key={`exp-${b.id}`}
+                      to="/products"
+                      onClick={() => setAlertsOpen(false)}
+                      className="flex items-center justify-between rounded p-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                    >
+                      <span className="flex items-center gap-1.5 truncate text-zinc-800 dark:text-zinc-200">
+                        <CalendarClock className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                        {b.product?.name} ({b.batch_number})
+                      </span>
+                      <span className="font-mono text-[11px] text-amber-600">
+                        {b.expiration_date}
+                      </span>
+                    </Link>
+                  ))}
+                  {alertCount === 0 && (
+                    <p className="py-2 text-center text-zinc-400">Sin alertas activas.</p>
+                  )}
+                </div>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={toggleTheme}
@@ -265,6 +379,69 @@ export default function Layout() {
           </a>
         </footer>
       </div>
+
+      {/* Global Ctrl+K Command Search Modal */}
+      {cmdOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-zinc-950/50 pt-24 p-4 backdrop-blur-[2px]"
+          onClick={() => setCmdOpen(false)}
+        >
+          <div
+            className="animate-modal-pop w-full max-w-lg overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <form
+              onSubmit={handleQuickSearchSubmit}
+              className="flex items-center border-b border-zinc-200 px-3.5 py-2.5 dark:border-zinc-800"
+            >
+              <Search className="mr-2.5 h-4 w-4 text-zinc-400" />
+              <input
+                autoFocus
+                type="text"
+                value={cmdQuery}
+                onChange={(e) => setCmdQuery(e.target.value)}
+                placeholder="Buscar productos por SKU/nombre o ir a módulo..."
+                className="w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:text-zinc-100"
+              />
+              <button
+                type="button"
+                onClick={() => setCmdOpen(false)}
+                className="rounded border border-zinc-200 px-1.5 py-0.5 text-[10px] text-zinc-400 dark:border-zinc-700"
+              >
+                ESC
+              </button>
+            </form>
+
+            <div className="max-h-72 overflow-y-auto p-2 text-xs">
+              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                Productos encontrados
+              </div>
+              {cmdProducts.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => {
+                    navigate(`/products?q=${encodeURIComponent(p.sku)}`);
+                    setCmdOpen(false);
+                    setCmdQuery('');
+                  }}
+                  className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  <div>
+                    <div className="font-medium text-zinc-900 dark:text-zinc-100">{p.name}</div>
+                    <div className="font-mono text-[11px] text-zinc-400">{p.sku}</div>
+                  </div>
+                  <span className="font-medium tabular-nums text-zinc-600 dark:text-zinc-300">
+                    Stock: {p.total_stock}
+                  </span>
+                </button>
+              ))}
+              {cmdProducts.length === 0 && (
+                <div className="px-2.5 py-3 text-zinc-400">Sin coincidencias.</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

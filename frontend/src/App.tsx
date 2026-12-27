@@ -17,6 +17,7 @@ import ReportsPage from './pages/ReportsPage';
 import FleetPage from './pages/FleetPage';
 import TreasuryPage from './pages/TreasuryPage';
 import CategoriesPage from './pages/CategoriesPage';
+import AuditLogsPage from './pages/AuditLogsPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -58,6 +59,7 @@ export default function App() {
             <Route path="fleet" element={<FleetPage />} />
             <Route path="treasury" element={<TreasuryPage />} />
             <Route path="categories" element={<CategoriesPage />} />
+            <Route path="audit-logs" element={<AuditLogsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

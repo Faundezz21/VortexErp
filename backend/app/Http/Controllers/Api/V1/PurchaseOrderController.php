@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
+use App\Services\AuditService;
 use App\Services\InventoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,13 +25,37 @@ class PurchaseOrderController extends Controller
         tags: ['Compras'],
         responses: [new OA\Response(response: 200, description: 'Lista de órdenes de compra')]
     )]
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $orders = PurchaseOrder::with(['supplier:id,name', 'warehouse:id,name', 'user:id,name', 'items.product:id,sku,name'])
-            ->latest()
-            ->get();
+        $query = PurchaseOrder::with(['supplier:id,name', 'warehouse:id,name', 'user:id,name', 'items.product:id,sku,name']);
 
-        return response()->json(['data' => $orders]);
+        if ($status = $request->string('status')->toString()) {
+            $query->where('status', $status);
+        }
+
+        if ($dateFrom = $request->string('date_from')->toString()) {
+            $query->whereDate('created_at', '>=', $dateFrom);
+        }
+
+        if ($dateTo = $request->string('date_to')->toString()) {
+            $query->whereDate('created_at', '<=', $dateTo);
+        }
+
+        if ($request->has('page') || $request->has('per_page')) {
+            $perPage = min(100, max(5, $request->integer('per_page', 15)));
+            $paginator = $query->latest()->paginate($perPage);
+            return response()->json([
+                'data' => $paginator->items(),
+                'meta' => [
+                    'current_page' => $paginator->currentPage(),
+                    'last_page' => $paginator->lastPage(),
+                    'per_page' => $paginator->perPage(),
+                    'total' => $paginator->total(),
+                ],
+            ]);
+        }
+
+        return response()->json(['data' => $query->latest()->get()]);
     }
 
     #[OA\Post(
@@ -96,6 +121,8 @@ class PurchaseOrderController extends Controller
             return $po->load(['supplier:id,name', 'warehouse:id,name', 'user:id,name', 'items.product:id,sku,name']);
         });
 
+        AuditService::log('create', 'PurchaseOrder', $order->id, "Orden de compra emitida: {$order->order_number}", $request);
+
         return response()->json(['data' => $order], 201);
     }
 
@@ -147,6 +174,8 @@ class PurchaseOrderController extends Controller
                 'received_at' => now(),
             ]);
         });
+
+        AuditService::log('receive', 'PurchaseOrder', $purchaseOrder->id, "Mercadería recibida: {$purchaseOrder->order_number}", $request);
 
         return response()->json([
             'data' => $purchaseOrder->fresh(['supplier:id,name', 'warehouse:id,name', 'user:id,name', 'items.product:id,sku,name']),

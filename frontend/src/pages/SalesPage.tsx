@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Printer, Trash2 } from 'lucide-react';
 import { erpService } from '../services/erpService';
 import Modal from '../components/ui/Modal';
 import PageToolbar from '../components/ui/PageToolbar';
+import Pagination from '../components/ui/Pagination';
+import PrintDocumentModal from '../components/ui/PrintDocumentModal';
 import StatusBadge from '../components/ui/StatusBadge';
-import type { Customer, Product, SalesOrder, Warehouse } from '../types/erp';
+import type { Customer, PaginationMeta, Product, SalesOrder, Warehouse } from '../types/erp';
 
 interface SaleItemDraft {
   product_id: string;
@@ -14,11 +16,18 @@ interface SaleItemDraft {
 
 export default function SalesPage() {
   const [sales, setSales] = useState<SalesOrder[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [showModal, setShowModal] = useState(false);
+  const [printOrder, setPrintOrder] = useState<SalesOrder | null>(null);
   const [error, setError] = useState('');
+
+  const [statusFilter, setStatusFilter] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(1);
 
   const [customerId, setCustomerId] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
@@ -28,13 +37,20 @@ export default function SalesPage() {
   const [items, setItems] = useState<SaleItemDraft[]>([]);
 
   const loadData = async () => {
-    const [salesData, custs, whs, prods] = await Promise.all([
-      erpService.getSalesOrders(),
+    const [salesRes, custs, whs, prods] = await Promise.all([
+      erpService.getSalesOrders({
+        status: statusFilter || undefined,
+        date_from: dateFrom || undefined,
+        date_to: dateTo || undefined,
+        page,
+        per_page: 15,
+      }),
       erpService.getCustomers(),
       erpService.getWarehouses(),
       erpService.getProducts(),
     ]);
-    setSales(salesData);
+    setSales(salesRes.data);
+    setMeta(salesRes.meta || null);
     setCustomers(custs);
     setWarehouses(whs);
     setProducts(prods);
@@ -49,7 +65,7 @@ export default function SalesPage() {
   useEffect(() => {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [statusFilter, dateFrom, dateTo, page]);
 
   const addItem = () => {
     if (products.length === 0) return;
@@ -90,9 +106,38 @@ export default function SalesPage() {
     <div className="space-y-4">
       <PageToolbar
         left={
-          <span className="text-xs text-zinc-500">
-            {sales.length} despachos facturados
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-700"
+            >
+              <option value="">Todos los estados</option>
+              <option value="completed">Completados</option>
+              <option value="cancelled">Anulados</option>
+            </select>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => {
+                setDateFrom(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-700"
+            />
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => {
+                setDateTo(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-700"
+            />
+          </div>
         }
         right={
           <button
@@ -120,6 +165,7 @@ export default function SalesPage() {
                 <th className="px-4 py-2.5 text-right">Subtotal</th>
                 <th className="px-4 py-2.5 text-right">IVA</th>
                 <th className="px-4 py-2.5 text-right">Total</th>
+                <th className="px-4 py-2.5 text-right">Imprimir</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
@@ -149,12 +195,78 @@ export default function SalesPage() {
                   <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-zinc-950">
                     ${Number(s.total).toFixed(2)}
                   </td>
+                  <td className="px-4 py-2.5 text-right">
+                    <button
+                      onClick={() => setPrintOrder(s)}
+                      title="Imprimir / PDF"
+                      className="rounded border border-zinc-200 bg-white p-1 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        <Pagination meta={meta} onPageChange={setPage} />
       </div>
+
+      {/* Print Modal */}
+      {printOrder && (
+        <PrintDocumentModal
+          open={Boolean(printOrder)}
+          onClose={() => setPrintOrder(null)}
+          title="Factura de Venta"
+          documentNumber={printOrder.invoice_number}
+        >
+          <div className="grid grid-cols-2 gap-4 rounded border border-zinc-200 p-3">
+            <div>
+              <div className="text-[11px] text-zinc-500">Cliente</div>
+              <div className="font-semibold">{printOrder.customer?.name || 'Mostrador'}</div>
+              <div className="text-[11px] text-zinc-500">
+                RUT/NIT: {printOrder.customer?.tax_id || '—'}
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-[11px] text-zinc-500">Bodega / Pago</div>
+              <div className="font-semibold">{printOrder.warehouse?.name}</div>
+              <div className="text-[11px] uppercase text-zinc-500">
+                {printOrder.payment_method}
+              </div>
+            </div>
+          </div>
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-zinc-200 text-[11px] uppercase text-zinc-500">
+              <tr>
+                <th className="py-2">Producto</th>
+                <th className="py-2 text-right">Cant.</th>
+                <th className="py-2 text-right">Precio</th>
+                <th className="py-2 text-right">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {(printOrder.items || []).map((item) => (
+                <tr key={item.id}>
+                  <td className="py-2">{item.product?.name}</td>
+                  <td className="py-2 text-right tabular-nums">{item.quantity}</td>
+                  <td className="py-2 text-right tabular-nums">
+                    ${Number(item.unit_price).toFixed(2)}
+                  </td>
+                  <td className="py-2 text-right font-medium tabular-nums">
+                    ${Number(item.subtotal).toFixed(2)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="space-y-1 border-t border-zinc-200 pt-2 text-right">
+            <div>Subtotal: ${Number(printOrder.subtotal).toFixed(2)}</div>
+            <div>IVA: ${Number(printOrder.tax_amount).toFixed(2)}</div>
+            <div className="text-sm font-bold">Total: ${Number(printOrder.total).toFixed(2)}</div>
+          </div>
+        </PrintDocumentModal>
+      )}
 
       <Modal
         open={showModal}

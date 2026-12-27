@@ -1,31 +1,40 @@
 import React, { useEffect, useState } from 'react';
-import { Layers, Plus, Search } from 'lucide-react';
+import { Layers, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { erpService } from '../services/erpService';
 import Modal from '../components/ui/Modal';
 import PageToolbar from '../components/ui/PageToolbar';
 import StatusBadge from '../components/ui/StatusBadge';
 import type { Category, Product } from '../types/erp';
 
+const emptyForm = {
+  category_id: '',
+  sku: '',
+  barcode: '',
+  name: '',
+  unit: 'unit',
+  cost_price: '',
+  sale_price: '',
+  tax_rate: '19',
+  min_stock: '10',
+  track_batches: true,
+  requires_prescription: false,
+};
+
 export default function ProductsPage() {
+  const [searchParams] = useSearchParams();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(searchParams.get('q') || '');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showFormModal, setShowFormModal] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState(emptyForm);
 
-  const [form, setForm] = useState({
-    category_id: '',
-    sku: '',
-    barcode: '',
-    name: '',
-    unit: 'unit',
-    cost_price: '',
-    sale_price: '',
-    tax_rate: '19',
-    min_stock: '10',
-    track_batches: true,
-    requires_prescription: false,
-  });
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
 
   const loadData = async () => {
     const [prods, cats] = await Promise.all([
@@ -44,18 +53,55 @@ export default function ProductsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const openCreate = () => {
+    setEditingId(null);
+    setForm({
+      ...emptyForm,
+      category_id: categories[0] ? String(categories[0].id) : '',
+    });
+    setShowFormModal(true);
+  };
+
+  const openEdit = (p: Product) => {
+    setEditingId(p.id);
+    setForm({
+      category_id: String(p.category_id),
+      sku: p.sku,
+      barcode: p.barcode || '',
+      name: p.name,
+      unit: p.unit,
+      cost_price: String(p.cost_price),
+      sale_price: String(p.sale_price),
+      tax_rate: String(p.tax_rate),
+      min_stock: String(p.min_stock),
+      track_batches: p.track_batches,
+      requires_prescription: p.requires_prescription,
+    });
+    setShowFormModal(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await erpService.createProduct({
+    const payload = {
       ...form,
       category_id: Number(form.category_id),
       cost_price: Number(form.cost_price),
       sale_price: Number(form.sale_price),
       tax_rate: Number(form.tax_rate),
       min_stock: Number(form.min_stock),
-    });
-    setShowCreateModal(false);
-    setForm((f) => ({ ...f, sku: '', barcode: '', name: '', cost_price: '', sale_price: '' }));
+    };
+    if (editingId) {
+      await erpService.updateProduct(editingId, payload);
+    } else {
+      await erpService.createProduct(payload);
+    }
+    setShowFormModal(false);
+    loadData();
+  };
+
+  const handleDelete = async (p: Product) => {
+    if (!window.confirm(`¿Eliminar o desactivar "${p.name}"?`)) return;
+    await erpService.deleteProduct(p.id);
     loadData();
   };
 
@@ -76,7 +122,7 @@ export default function ProductsPage() {
         }
         right={
           <button
-            onClick={() => setShowCreateModal(true)}
+            onClick={openCreate}
             className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -96,7 +142,7 @@ export default function ProductsPage() {
                 <th className="px-4 py-2.5 text-right">Precio</th>
                 <th className="px-4 py-2.5">Stock</th>
                 <th className="px-4 py-2.5">Control</th>
-                <th className="px-4 py-2.5 text-right">Lotes</th>
+                <th className="px-4 py-2.5 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
@@ -138,13 +184,30 @@ export default function ProductsPage() {
                       </div>
                     </td>
                     <td className="px-4 py-2.5 text-right">
-                      <button
-                        onClick={() => setSelectedProduct(p)}
-                        className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
-                      >
-                        <Layers className="h-3 w-3" />
-                        {p.batches?.length || 0}
-                      </button>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={() => setSelectedProduct(p)}
+                          title="Ver lotes"
+                          className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
+                        >
+                          <Layers className="h-3 w-3" />
+                          {p.batches?.length || 0}
+                        </button>
+                        <button
+                          onClick={() => openEdit(p)}
+                          title="Editar"
+                          className="rounded border border-zinc-200 bg-white p-1 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(p)}
+                          title="Eliminar / Desactivar"
+                          className="rounded border border-zinc-200 bg-white p-1 text-zinc-500 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -182,12 +245,12 @@ export default function ProductsPage() {
       </Modal>
 
       <Modal
-        open={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
-        title="Nuevo Producto"
+        open={showFormModal}
+        onClose={() => setShowFormModal(false)}
+        title={editingId ? 'Editar Producto' : 'Nuevo Producto'}
         maxWidth="lg"
       >
-        <form onSubmit={handleCreate} className="grid grid-cols-2 gap-3 text-xs">
+        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3 text-xs">
           <div className="col-span-2">
             <label className="mb-1 block font-medium text-zinc-700">Nombre</label>
             <input
@@ -285,7 +348,7 @@ export default function ProductsPage() {
           <div className="col-span-2 flex justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={() => setShowCreateModal(false)}
+              onClick={() => setShowFormModal(false)}
               className="rounded-md border border-zinc-200 px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50"
             >
               Cancelar
@@ -294,7 +357,7 @@ export default function ProductsPage() {
               type="submit"
               className="rounded-md bg-zinc-900 px-3.5 py-1.5 font-medium text-white hover:bg-zinc-800"
             >
-              Guardar Producto
+              {editingId ? 'Actualizar' : 'Guardar Producto'}
             </button>
           </div>
         </form>

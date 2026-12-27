@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\StockMovement;
+use App\Services\AuditService;
 use App\Services\InventoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,6 +38,28 @@ class StockMovementController extends Controller
 
         if ($type = $request->string('type')->toString()) {
             $query->where('type', $type);
+        }
+
+        if ($dateFrom = $request->string('date_from')->toString()) {
+            $query->whereDate('created_at', '>=', $dateFrom);
+        }
+
+        if ($dateTo = $request->string('date_to')->toString()) {
+            $query->whereDate('created_at', '<=', $dateTo);
+        }
+
+        if ($request->has('page') || $request->has('per_page')) {
+            $perPage = min(100, max(5, $request->integer('per_page', 20)));
+            $paginator = $query->latest()->paginate($perPage);
+            return response()->json([
+                'data' => $paginator->items(),
+                'meta' => [
+                    'current_page' => $paginator->currentPage(),
+                    'last_page' => $paginator->lastPage(),
+                    'per_page' => $paginator->perPage(),
+                    'total' => $paginator->total(),
+                ],
+            ]);
         }
 
         return response()->json([
@@ -76,6 +99,8 @@ class StockMovementController extends Controller
                 notes: $data['notes'] ?? 'Ajuste manual de entrada',
             );
 
+            AuditService::log('adjust', 'StockMovement', $movement->id, "Ajuste entrada +{$data['quantity']} producto #{$data['product_id']}", $request);
+
             return response()->json(['data' => $movement], 201);
         }
 
@@ -88,6 +113,8 @@ class StockMovementController extends Controller
             referenceType: 'manual_adjustment',
             notes: $data['notes'] ?? 'Ajuste manual de salida',
         );
+
+        AuditService::log('adjust', 'StockMovement', null, "Ajuste salida -{$data['quantity']} producto #{$data['product_id']}", $request);
 
         return response()->json(['message' => 'Ajuste de salida registrado correctamente.'], 201);
     }

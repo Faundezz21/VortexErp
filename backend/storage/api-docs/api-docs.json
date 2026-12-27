@@ -16,6 +16,25 @@
         }
     ],
     "paths": {
+        "/audit-logs": {
+            "get": {
+                "tags": [
+                    "Auditoría"
+                ],
+                "summary": "Consultar bitácora de auditoría del sistema",
+                "operationId": "cf8bf28edb453c307138b11c3bfb9998",
+                "responses": {
+                    "200": {
+                        "description": "Registros de auditoría"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/auth/login": {
             "post": {
                 "tags": [
@@ -793,6 +812,10 @@
         }
     },
     "tags": [
+        {
+            "name": "Auditoría",
+            "description": "Auditoría"
+        },
         {
             "name": "Autenticación",
             "description": "Autenticación"
